@@ -273,6 +273,7 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 
   <h4>Causali di assenza</h4>
   <div class="card" id="causali"></div>
+  <button class="big sec" id="addCau">➕ Aggiungi causale</button>
 
   <h4>Esoneri turni</h4>
   <div class="card" id="esoneri"></div>
@@ -294,6 +295,19 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <button class="big pri" id="pSave">Salva</button>
   <button class="big sec hidden" id="pEsen">Gestisci esoneri turni</button>
   <button class="big red hidden" id="pArch">Archivia (cessata attività)</button>
+</div>
+
+<!-- causali di assenza -->
+<div class="sheet hidden" id="shCau" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="grab"></div>
+  <h2 id="cTitle">Nuova causale</h2>
+  <div class="field" style="margin-top:14px">
+    <input type="text" id="cCode" placeholder="Codice (max 3 caratteri)" maxlength="3" autocomplete="off" style="text-transform:uppercase">
+    <input type="text" id="cName" placeholder="Nome (es. Ferie)" autocomplete="off">
+    <select id="cCol"><option value="verde">Verde</option><option value="blu">Blu</option><option value="rosso">Rosso</option><option value="viola">Viola</option><option value="grigio">Grigio</option><option value="giallo">Giallo</option><option value="arancione">Arancione</option></select>
+  </div>
+  <button class="big pri" id="cSave">Salva</button>
+  <button class="big red hidden" id="cDel">Elimina</button>
 </div>
 
 <!-- esoneri turni -->
@@ -759,9 +773,8 @@ function renderSet(){
   $("chiusure").innerHTML=ch;
 
   let ca="";
-  for(const c of ["F","M","A","R","C"]){
-    const cau=persCau(c);
-    if(cau) ca+=`<div class="opt"><span class="ic cc-${cau.col||"grigio"}">${esc(c)}</span><span>${esc(cau.name)}</span></div>`;
+  for(const cau of (PERS.c||[])){
+    ca+=`<button class="opt" data-cau="${cau.code}" style="text-align:left"><span class="ic cc-${cau.col||"grigio"}">${esc(cau.code)}</span><span>${esc(cau.name)}</span>${cau.fixed?"":`<span class="val" style="cursor:pointer">✕</span>`}</button>`;
   }
   $("causali").innerHTML=ca||`<div class="opt"><small>Nessuna causale</small></div>`;
 
@@ -823,6 +836,26 @@ $("esenSave").onclick=()=>{
   edit.esenDa=checked;
   edit.esenTo=$("esenTo").value;
   persSave();renderSet();show($("shSet"));toast("Esoneri salvati");
+};
+
+let editCau=null;
+function openCau(c){
+  editCau=c; $("cTitle").textContent=c?"Modifica causale":"Nuova causale";
+  $("cCode").value=c?c.code:""; $("cName").value=c?c.name:""; $("cCol").value=c?c.col:"grigio";
+  $("cCode").disabled=!!c; $("cDel").classList.toggle("hidden",!c||c.fixed); show($("shCau"));
+}
+$("addCau").onclick=()=>openCau(null);
+$("causali").onclick=e=>{const b=e.target.closest("[data-cau]");if(b)openCau((PERS.c||[]).find(x=>x.code===b.dataset.cau))};
+$("cSave").onclick=()=>{
+  const code=$("cCode").value.toUpperCase().trim(), name=$("cName").value.trim(), col=$("cCol").value;
+  if(!code||!name){toast("Scrivi codice e nome");return}
+  if(!editCau&&(PERS.c||[]).some(x=>x.code===code)){toast("Questo codice esiste già");return}
+  if(editCau){editCau.name=name;editCau.col=col}else{(PERS.c=PERS.c||[]).push({code,name,col,fixed:false})}
+  persSave();renderSet();show($("shSet"));toast("Causale salvata");
+};
+$("cDel").onclick=()=>{
+  if(!editCau||editCau.fixed||!confirm(`Elimina ${editCau.name}?`))return;
+  PERS.c=PERS.c.filter(x=>x!==editCau);persSave();renderSet();show($("shSet"));toast("Causale eliminata");
 };
 
 /* ----- dati con il PC ----- */
