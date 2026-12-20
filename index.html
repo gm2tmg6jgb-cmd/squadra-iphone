@@ -279,9 +279,6 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <div class="two"><label class="opt card" style="padding:13px 14px">Settimana<span class="val" id="rDl"></span><input type="date" id="rD"></label>
     <select id="rT"><option value="A">A fa la notte</option><option value="B">B fa la notte</option><option value="C">C fa la notte</option><option value="D">D fa la notte</option></select></div>
   <p class="note">Settimana di riferimento e turno che fa 00–06. Come nel Report: 28/09/2026, turno C.</p>
-  <h4>Chiusure aziendali</h4>
-  <div class="card" id="chiusure"></div>
-  <button class="big sec" id="addChiusura">📅 Aggiungi giorno di chiusura</button>
 
   <h4>Causali di assenza</h4>
   <div class="card" id="causali"></div>
@@ -508,7 +505,7 @@ function sub(p,k,extra,temp){
   if(temp)bits.push('<span class="temp" style="margin:0">Temp</span>');
   if(extra)bits.push(extra);
   if(c&&c!=="P"&&c!=="A"&&cau)bits.push(esc(cau.name)+(c==="ROL"&&persOreRol(p,k)?" "+String(persOreRol(p,k)).replace(".",",")+" h":""));
-  if(c==="A"){let e=k;while(persCode(p,addD(e,1))==="A")e=addD(e,1);if(e>k)bits.push("fino al "+ita(e))}
+  if(c&&c!=="P"){let e=k;while(persCode(p,addD(e,1))===c)e=addD(e,1);if(e>k)bits.push("fino al "+ita(e))}
   return bits.length?`<small>${bits.join(" · ")}</small>`:"";
 }
 function personRow(p,k,extra){
@@ -741,7 +738,9 @@ function openDay(p){
   let e=day; while(persCode(p,addD(e,1))==="A")e=addD(e,1);
   $("dName").textContent=p.n;
   $("dSub").textContent=(c?(c==="P"?"Presente":cau?cau.name:c):"Riposo (festivo)")+" il "+ita(day);
-  $("dUntil").textContent=c==="A"&&e>day?ita(e):""; $("dUntilIn").value=e; $("dUntilIn").min=day;
+  $("dUntil").textContent=c==="A"&&e>day?ita(e):"";
+  $("dUntilIn").value=e.slice(0,4)+"-"+e.slice(4,6)+"-"+e.slice(6,8);
+  $("dUntilIn").min=day.slice(0,4)+"-"+day.slice(4,6)+"-"+day.slice(6,8);
   const motivi=(PERS.c||[]).filter(x=>x.code!=="P"&&x.code!=="C").map(x=>`<button class="opt mot" data-mot="${x.code}" style="color:var(--${`cc-${x.col}`})"><span class="ic" style="background:var(--${`cc-${x.col}`});color:white;border-radius:50%;width:30px;height:30px;display:grid;place-items:center">✓</span><span>${esc(x.name)}</span></button>`).join("");
   $("dMotivi").innerHTML=motivi;
   $("dMotH").classList.add("hidden");
@@ -753,7 +752,10 @@ $("dA").onclick=()=>{$("dMotH").classList.remove("hidden");$("dMotivi").classLis
 $("dMotivi").onclick=e=>{const btn=e.target.closest(".mot");if(!btn)return;curMotivo=btn.dataset.mot;persSet(cur,day,curMotivo);persSave();hide()};
 $("dUntilLabel").onclick=e=>{e.preventDefault();const inp=$("dUntilIn");inp.focus();if(inp.showPicker)inp.showPicker();else inp.click()};
 $("dUntilIn").onchange=e=>{
-  const to=e.target.value; if(!to)return; if(to<day){toast("Scegli un giorno dal "+ita(day)+" in poi");return}
+  let to=e.target.value; if(!to)return;
+  const [y,m,d]=to.split("-");
+  to=y+m+d;
+  if(to<day){toast("Scegli un giorno dal "+ita(day)+" in poi");return}
   for(let k=day;k<=to;k=addD(k,1)){if(persFest(k)&&k!==day)continue;const c=persCode(cur,k);if(c==="P"||c==="A"||k===day)persSet(cur,k,curMotivo)}
   for(let k=addD(to,1);persCode(cur,k)===curMotivo;k=addD(k,1))persSet(cur,k,"P");
   persSave();hide();toast("Assente fino al "+ita(to));
@@ -793,14 +795,6 @@ function renderSet(){
         <small>${persEsenDa(p).length?"esonero "+persEsenDa(p).map(esc).join(", "):""}</small></span><span class="val">›</span></button>`).join("")}</div>`;
   }
   $("people").innerHTML=h||`<div class="opt"><small>Nessuna persona</small></div>`;
-
-  let ch="";
-  if(APP.aziendali.length){
-    ch=APP.aziendali.map(d=>`<button class="opt" data-chi="${d}"><span class="ic">🏢</span><span>${DOW[kDate(d).getDay()]} ${ita(d)}</span><span class="val" style="cursor:pointer">✕</span></button>`).join("");
-  } else {
-    ch=`<div class="opt"><small>Nessuna chiusura</small></div>`;
-  }
-  $("chiusure").innerHTML=ch;
 
   let ca="";
   for(const cau of (PERS.c||[])){
@@ -912,13 +906,16 @@ $("exp").onclick=()=>{PERS.ts=Date.now();
 $("wipe").onclick=()=>{if(confirm("Cancellare tutte le persone, le presenze e i box di questo iPhone? Non si può annullare.")){PERS={p:[],c:PERS_DEF_C.map(x=>({...x}))};APP.box={};persSave();hide()}};
 
 $("expCSV").onclick=()=>{
-  const rows=[["Nome","Turno","Team"]];
-  for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq,p.team||""])}
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:25},{wch:10},{wch:10}];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Squadra");
-  XLSX.writeFile(wb,`squadra_${APP.sq}.xlsx`);
-  toast("Excel esportato");
+  try{
+    if(typeof XLSX==="undefined"){toast("Libreria Excel non caricata");return}
+    const rows=[["Nome","Turno","Team"]];
+    for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq,p.team||""])}
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:25},{wch:10},{wch:10}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Squadra");
+    XLSX.writeFile(wb,`squadra_${APP.sq}.xlsx`);
+    toast("Excel esportato");
+  }catch(e){toast("Errore export: "+e.message)}
 };
 
 $("impCSV").onclick=()=>{
