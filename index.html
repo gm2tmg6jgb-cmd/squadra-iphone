@@ -894,15 +894,20 @@ $("wipe").onclick=()=>{if(confirm("Cancellare tutte le persone, le presenze e i 
 
 $("expCSV").onclick=()=>{
   try{
-    if(typeof XLSX==="undefined"){toast("⚠️ Libreria Excel non caricata. Ritenta tra 2 sec.");setTimeout(()=>window.location.reload(),2000);return}
+    if(typeof XLSX==="undefined"){
+      toast("📥 Libreria in caricamento...");
+      setTimeout(()=>$("expCSV").click(),2000);
+      return;
+    }
     const rows=[["Nome","Turno","Team"]];
-    for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq,p.team||""])}
+    for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq||"",p.team||""])}
     const ws=XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols']=[{wch:25},{wch:10},{wch:10}];
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Squadra");
-    XLSX.writeFile(wb,`squadra_${APP.sq}.xlsx`);
+    ws['!cols']=[{wch:30},{wch:8},{wch:8}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Squadra");
+    XLSX.writeFile(wb,`squadra_${APP.sq}_${ita(today()).replace(/\//g,"-")}.xlsx`);
     toast("✅ Excel esportato");
-  }catch(e){console.error(e);toast("❌ Errore export: "+(e.message||"file system error"))}
+  }catch(e){console.error("Excel export error:",e);toast("❌ Errore: "+e.message)}
 };
 
 function parseCSV(text){const rows=[],inQuote=false;let row=[],cell="";for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];if(ch==='"'){if(inQuote&&next==='"'){cell+='"';i++}else inQuote=!inQuote}else if(ch===","&&!inQuote){row.push(cell.trim());cell=""}else if((ch==="\n"||ch==="\r")&&!inQuote){if(cell||row.length){row.push(cell.trim());rows.push(row);row=[];cell=""}if(ch==="\r"&&next==="\n")i++}else cell+=ch}if(cell||row.length){row.push(cell.trim());rows.push(row)}return rows}
@@ -910,18 +915,32 @@ $("impCSV").onclick=()=>{
   const inp=document.createElement("input");inp.type="file";inp.accept=".csv,.xlsx";
   inp.onchange=e=>{
     const f=e.target.files[0];if(!f)return;
+    const isExcel=f.name.endsWith(".xlsx")||f.name.endsWith(".xls");
     const reader=new FileReader();
     reader.onload=ev=>{
       try{
-        const rows=f.name.endsWith(".xlsx")?(typeof XLSX!=="undefined"&&XLSX.read)?XLSX.utils.sheet_to_json(XLSX.read(ev.target.result).Sheets[XLSX.read(ev.target.result).SheetNames[0]],{defval:""}):[]:parseCSV(ev.target.result);
+        let rows=[];
+        if(isExcel&&typeof XLSX!=="undefined"){
+          const data=new Uint8Array(ev.target.result);
+          const wb=XLSX.read(data,{type:"array"});
+          const wsName=wb.SheetNames[0];
+          if(!wsName)throw new Error("No sheets in file");
+          const ws=wb.Sheets[wsName];
+          rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+        }else{
+          rows=parseCSV(ev.target.result);
+        }
+        if(rows.length<2)throw new Error("File vuoto o solo header");
+        let added=0;
         for(let i=1;i<rows.length;i++){
-          const r=Array.isArray(rows[i])?rows[i]:[rows[i].Nome||"",rows[i].Turno||"",rows[i].Team||""];const [n,sq,team]=r;if(!n)continue;
+          const r=rows[i];if(!r||!r[0])continue;
+          const [n,sq,team]=r;
           let p=PERS.p.find(x=>x.n===n);
-          if(!p){p={id:"m"+Date.now().toString(36),d:{},esenDa:[],esenTo:"",esenToF:{},tech:[],oreRol:{},straord:{}};PERS.p.push(p)}
+          if(!p){p={id:"m"+Date.now().toString(36),d:{},esenDa:[],esenTo:"",esenToF:{},tech:[],oreRol:{},straord:{}};PERS.p.push(p);added++}
           p.n=n;p.sq=sq||APP.sq;p.team=team||"";
         }
-        persSave();renderSet();toast("File importato");
-      }catch(e){console.error(e);toast("Errore import file: "+e.message)}
+        persSave();renderSet();toast(`✅ ${added} nuove persone importate`);
+      }catch(e){console.error("Import error:",e);toast("❌ Errore: "+e.message)}
     };
     reader.readAsArrayBuffer(f);
   };
