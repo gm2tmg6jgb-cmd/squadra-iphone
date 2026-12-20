@@ -503,7 +503,8 @@ function renderBox(){
   let h=`<div class="card sum"><div class="ring" style="--p:${pct}"><b>${nAss}</b></div><div class="tx"><b>${nAss} su ${B.pres.length} assegnati</b>
     <span>${B.free.length?`${B.free.length} ${B.free.length===1?"persona":"persone"} senza box`:B.pres.length?"Squadra completa":"Nessun presente"}</span></div></div>`;
   if(B.from) h+=`<div class="card copied">↺ Ripresa dal ${ita(B.from)}<button data-bx="clear">Ricomincia</button></div>`;
-  if(B.free.length) h+=`<div class="card todo"><h3>Da assegnare</h3><div class="chips">${B.free.map(p=>`<span class="pc">${av(p,1)}${esc(p.n)}</span>`).join("")}</div></div>`;
+  const freeInTeam=B.free.filter(p=>(p.team||"")===(TEAM||""));
+  if(freeInTeam.length) h+=`<div class="card todo"><h3>Da assegnare</h3><div class="chips">${freeInTeam.map(p=>`<span class="pc">${av(p,1)}${esc(p.n)}</span>`).join("")}</div></div>`;
   h+=`<div class="teams">${BOX_LAYOUT.map(T=>{const on=T.boxes.filter(b=>B.a[b.k]&&B.a[b.k]!=="__esclusa__").length;
     return `<button data-team="${esc(T.team)}" class="${T.team===TEAM?"on":""}">Team ${esc(T.team)}<small>${on} su ${T.boxes.length}</small></button>`}).join("")}</div>`;
   const T=BOX_LAYOUT.find(t=>t.team===TEAM);
