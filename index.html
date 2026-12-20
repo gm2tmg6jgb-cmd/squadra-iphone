@@ -667,7 +667,7 @@ function render(){
   const scad=getScaduti();
   if(scad.length){
     const nomi=scad.map(s=>s.p.n).join(", ");
-    $("alertBox").innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" fill="white" font-size="12" font-weight="bold">!</text></svg><span>⚠️ Compensativo scaduto: ${esc(nomi)} deve usarlo entro oggi!</span>`;
+    $("alertBox").innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" fill="white" font-size="12" font-weight="bold">!</text></svg><span>⚠️ Compensativo: ${esc(nomi)} usa entro domani!</span>`;
     $("alertBox").classList.remove("hidden");
   } else {
     $("alertBox").classList.add("hidden");
