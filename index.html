@@ -263,6 +263,11 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
     <button class="opt" id="imp"><span class="ic cc-blu">↓</span><span>Importa dati<small>File di Personale dal PC o un backup</small></span></button>
     <button class="opt" id="exp"><span class="ic cc-blu">↑</span><span>Esporta per il PC<small>Da aprire in Personale › Impostazioni › importa</small></span></button>
   </div>
+
+  <h4>Condividi squadra</h4>
+  <div class="card">
+    <button class="opt" id="share"><span class="ic cc-blu">📤</span><span>Condividi squadra<small>Invia a colleghi tramite AirDrop, WhatsApp, Email...</small></span></button>
+  </div>
   <h4>Rotazione dei turni</h4>
   <div class="two"><label class="opt card" style="padding:13px 14px">Settimana<span class="val" id="rDl"></span><input type="date" id="rD"></label>
     <select id="rT"><option value="A">A fa la notte</option><option value="B">B fa la notte</option><option value="C">C fa la notte</option><option value="D">D fa la notte</option></select></div>
@@ -277,6 +282,21 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 
   <h4>Esoneri turni</h4>
   <div class="card" id="esoneri"></div>
+
+  <h4>Versione & Changelog</h4>
+  <div class="card" style="padding:14px">
+    <div style="font-weight:600;margin-bottom:12px">v1.0.0</div>
+    <div style="font-size:13px;color:var(--ink2);line-height:1.6">
+      ✅ Gestione presenze/assenze per turno (A/B/C/D)<br>
+      ✅ Divisione team (11, 12, 13)<br>
+      ✅ Motivi assenza customizzabili<br>
+      ✅ Chiusure aziendali<br>
+      ✅ Esoneri di turno<br>
+      ✅ Analisi assenze per persona<br>
+      ✅ Calendario interattivo<br>
+      ✅ Sincronizzazione localStorage
+    </div>
+  </div>
 
   <button class="big red" id="wipe" style="margin-top:26px">Cancella tutti i dati</button>
   <p class="note" style="text-align:center">I dati restano solo su questo iPhone.</p>
@@ -880,6 +900,22 @@ async function share(file,title){
 $("exp").onclick=()=>{PERS.ts=Date.now();
   share(new File([JSON.stringify({app:"BAP Personale iPhone",ts:PERS.ts,keys:{"bapProve:pers":PERS},box:APP.box})],`Personale_${ita(today()).split("/").join("-")}.json`,{type:"application/json"}),"Dati Personale")};
 $("wipe").onclick=()=>{if(confirm("Cancellare tutte le persone, le presenze e i box di questo iPhone? Non si può annullare.")){PERS={p:[],c:PERS_DEF_C.map(x=>({...x}))};APP.box={};persSave();hide()}};
+
+$("share").onclick=async()=>{
+  const data=JSON.stringify({PERS,APP});
+  const blob=new Blob([data],{type:"application/json"});
+  if(navigator.share){
+    try{
+      await navigator.share({title:"Squadra",text:`Squadra ${APP.sq} - ${PERS.p.length} persone`,files:[new File([blob],"squadra.json",{type:"application/json"})]});
+      toast("Condivisione avviata");
+    }catch(e){if(e.name!=="AbortError")toast("Errore condivisione")}
+  } else {
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="squadra.json";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),100);
+    toast("Squadra scaricata");
+  }
+};
 
 /* ----- invio ----- */
 async function sendFile(){try{const D=squadraDoc(day);await share(new File([D.html],D.file,{type:"text/html"}),D.title)}catch(e){toast("Non sono riuscito a creare il file")}}
