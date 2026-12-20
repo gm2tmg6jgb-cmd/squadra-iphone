@@ -35,8 +35,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hrow{display:flex;align-items:center;gap:8px}
 .badge{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;color:var(--pri);background:var(--card);border:1.5px solid var(--pri2);border-radius:12px;padding:8px 14px;box-shadow:0 2px 8px rgba(31,95,209,.12)}
 .badge.red{color:var(--hol);background:var(--card);border-color:var(--ko2);box-shadow:0 2px 8px rgba(194,38,28,.12)}
-.godate{margin-left:auto;width:40px;height:40px;padding:0;border:1.5px solid var(--pri2);border-radius:12px;background:var(--card);color:var(--pri);cursor:pointer;box-shadow:0 2px 8px rgba(31,95,209,.12);opacity:1}
+.godate{margin-left:auto;margin-right:12px;width:40px;height:40px;padding:0;border:1.5px solid var(--pri2);border-radius:12px;background:var(--card);color:var(--pri);cursor:pointer;box-shadow:0 2px 8px rgba(31,95,209,.12);opacity:1;display:flex;align-items:center;justify-content:center}
 .godate::-webkit-calendar-picker-indicator{display:none}
+.godate svg{pointer-events:none}
 .icon{width:40px;height:40px;border-radius:12px;background:var(--card);border:1.5px solid var(--pri2);box-shadow:0 2px 8px rgba(31,95,209,.12);display:grid;place-items:center;color:var(--pri);cursor:pointer}
 .icon svg{width:20px;height:20px}
 .title{display:flex;align-items:baseline;gap:10px;margin:10px 2px 12px}
@@ -200,10 +201,10 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <div class="hrow">
     <span class="badge" id="bTurno">Turno D</span>
     <span class="badge" id="bFascia"></span>
-    <label class="godate" style="position:relative;display:flex;align-items:center;justify-content:center">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-      <input type="date" id="goDate" style="position:absolute;inset:0;opacity:0;cursor:pointer">
-    </label>
+    <div class="godate" style="position:relative">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;pointer-events:none"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <input type="date" id="goDate" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+    </div>
     <button class="icon" id="openSet" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="title"><h1 id="tDay"></h1><span id="tDate"></span><button class="back hidden" id="goToday">Oggi</button></div>
