@@ -193,6 +193,15 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 .toast.show{transform:translate(-50%,0);opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (min-width:620px){main,.head{max-width:620px;margin:0 auto}.tabs{max-width:420px;margin:0 auto}}
+@media (min-width:768px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom) + 20px)}
+  .head{padding:calc(16px + env(safe-area-inset-top)) 24px 16px}
+  main,.head{max-width:900px;margin:0 auto;padding-left:24px;padding-right:24px}
+  .tabs{max-width:100%;margin:0 auto;position:fixed;bottom:0;left:0;right:0;border-top:1px solid var(--line)}
+  .sheet{max-width:600px;left:50%;transform:translateX(-50%);border-radius:24px 24px 0 0;width:100%}
+  .week{grid-template-columns:repeat(9,1fr);gap:4px}
+  .card{border-radius:16px}
+}
 </style>
 </head>
 <body>
