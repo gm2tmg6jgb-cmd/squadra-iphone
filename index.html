@@ -267,8 +267,8 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 
   <h4>Modifica su Excel</h4>
   <div class="card">
-    <button class="opt" id="expCSV"><span class="ic cc-blu">📊</span><span>Esporta CSV<small>Vedi e modifica persone e presenze in Excel</small></span></button>
-    <button class="opt" id="impCSV"><span class="ic cc-blu">📥</span><span>Importa CSV<small>Carica il file modificato da Excel</small></span></button>
+    <button class="opt" id="expCSV"><span class="ic cc-blu">📊</span><span>Esporta Excel<small>Vedi e modifica persone in Excel/Sheets</small></span></button>
+    <button class="opt" id="impCSV"><span class="ic cc-blu">📥</span><span>Importa Excel<small>Carica il file .xlsx o .csv modificato</small></span></button>
   </div>
 
   <h4>Condividi squadra</h4>
@@ -351,6 +351,7 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 <input type="file" id="file" accept="application/json,.json,text/plain" class="hidden">
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -373,8 +374,6 @@ function addTestData(){if(PERS.p.length>0)return;const td=today();const dow8d=ad
   {id:"t5",n:"Romano Paolo",sq:"D",team:"13",temp:false,arch:false,d:{},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
   {id:"t6",n:"Greco Sara",sq:"D",team:"13",temp:false,arch:false,d:{[td]:"A"},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
 ];PERS.p=testData;persSave()}
-addTestData();
-console.log("Test data loaded:", PERS.p.length, "persone");
 function isChiusura(k){return APP.aziendali&&APP.aziendali.includes(k)}
 function getScaduti(){
   const avvisi=[], td=today();
@@ -911,12 +910,11 @@ $("wipe").onclick=()=>{if(confirm("Cancellare tutte le persone, le presenze e i 
 $("expCSV").onclick=()=>{
   const rows=[["Nome","Turno","Team"]];
   for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq,p.team||""])}
-  const csv=rows.map(r=>r.map(c=>`"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
-  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");a.href=url;a.download=`squadra_${APP.sq}.csv`;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),100);
-  toast("CSV esportato");
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:25},{wch:10},{wch:10}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Squadra");
+  XLSX.writeFile(wb,`squadra_${APP.sq}.xlsx`);
+  toast("Excel esportato");
 };
 
 $("impCSV").onclick=()=>{
@@ -968,6 +966,7 @@ async function sendText(){
 
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!open){const t=today();if(t!==lastToday&&day===lastToday)day=t;lastToday=t;render()}});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+addTestData(); // spostato qui: prima di questo punto today() e addD() non esistono ancora
 render();
 </script>
 </body>
