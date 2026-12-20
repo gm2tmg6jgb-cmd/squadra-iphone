@@ -361,20 +361,12 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
    esoneri e cambi turno. L'iPhone mostra un giorno e un turno alla volta.
    ===================================================================== */
 const PERS_KEY="bapPers", APP_KEY="bapPersIphone", PERS_SQ=["","A","B","C","D"];
-const PERS_DEF_C=[{code:"P",name:"Presente",col:"verde",fixed:true},{code:"A",name:"Assente",col:"rosso"},{code:"F",name:"Ferie",col:"blu"},{code:"M",name:"Malattia",col:"viola"},{code:"R",name:"Riposo",col:"grigio"},{code:"C",name:"Chiusura aziendale",col:"grigio",fixed:true}];
+const PERS_DEF_C=[{code:"P",name:"Presente",col:"verde",fixed:true},{code:"A",name:"Assente",col:"rosso",planned:false},{code:"F",name:"Ferie",col:"blu",planned:true},{code:"M",name:"Malattia",col:"viola",planned:false},{code:"R",name:"Riposo",col:"grigio",planned:false},{code:"C",name:"Chiusura aziendale",col:"grigio",fixed:true,planned:true},{code:"ROL",name:"ROL",col:"blu",planned:true},{code:"CDP",name:"Congedo Parentale",col:"viola",planned:true},{code:"104",name:"Legge 104",col:"arancione",planned:true}];
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
-let PERS=ld(PERS_KEY,null); if(!PERS||!Array.isArray(PERS.p))PERS={p:[]}; if(!Array.isArray(PERS.c))PERS.c=PERS_DEF_C.map(x=>({...x}));
+let PERS=ld(PERS_KEY,null); if(!PERS||!PERS.p||!Array.isArray(PERS.p))PERS={p:[],c:PERS_DEF_C.map(x=>({...x}))}; if(!Array.isArray(PERS.c))PERS.c=PERS_DEF_C.map(x=>({...x}));
 let APP=Object.assign({sq:"D",ref:{d:"28/09/2026",t:"C"},aziendali:[]},ld(APP_KEY,{}));
 function ensureA(){ if(!PERS.c.some(c=>c.code==="A")) PERS.c.splice(1,0,{code:"A",name:"Assente",col:"rosso"}); }
 ensureA();
-function addTestData(){if(PERS.p.length>0)return;const td=today();const dow8d=addD(td,-8);const testData=[
-  {id:"t1",n:"Rossi Marco",sq:"D",team:"11",temp:false,arch:false,d:{},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{[dow8d]:false}},
-  {id:"t2",n:"Bianchi Anna",sq:"D",team:"11",temp:false,arch:false,d:{[td]:"A"},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
-  {id:"t3",n:"Verdi Luigi",sq:"D",team:"12",temp:true,arch:false,d:{},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
-  {id:"t4",n:"Ferrari Giulia",sq:"D",team:"12",temp:false,arch:false,d:{[td]:"A"},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
-  {id:"t5",n:"Romano Paolo",sq:"D",team:"13",temp:false,arch:false,d:{},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
-  {id:"t6",n:"Greco Sara",sq:"D",team:"13",temp:false,arch:false,d:{[td]:"A"},oreRol:{},esenDa:[],esenTo:"",esenToF:{},tech:[],straord:{}},
-];PERS.p=testData;persSave()}
 function isChiusura(k){return APP.aziendali&&APP.aziendali.includes(k)}
 function getScaduti(){
   const avvisi=[], td=today();
@@ -504,7 +496,10 @@ function sub(p,k,extra,temp){
   const c=persCode(p,k), cau=persCau(c), bits=[];
   if(temp)bits.push('<span class="temp" style="margin:0">Temp</span>');
   if(extra)bits.push(extra);
-  if(c&&c!=="P"&&c!=="A"&&cau)bits.push(esc(cau.name)+(c==="ROL"&&persOreRol(p,k)?" "+String(persOreRol(p,k)).replace(".",",")+" h":""));
+  if(c&&c!=="P"&&c!=="A"&&cau){
+    const icon=cau.planned?"📌":"🚨";
+    bits.push(icon+" "+esc(cau.name)+(c==="ROL"&&persOreRol(p,k)?" "+String(persOreRol(p,k)).replace(".",",")+" h":""));
+  }
   if(c&&c!=="P"){let e=k;while(persCode(p,addD(e,1))===c)e=addD(e,1);if(e>k)bits.push("fino al "+ita(e))}
   return bits.length?`<small>${bits.join(" · ")}</small>`:"";
 }
@@ -967,7 +962,6 @@ async function sendText(){
 
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!open){const t=today();if(t!==lastToday&&day===lastToday)day=t;lastToday=t;render()}});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
-addTestData(); // spostato qui: prima di questo punto today() e addD() non esistono ancora
 render();
 </script>
 </body>
