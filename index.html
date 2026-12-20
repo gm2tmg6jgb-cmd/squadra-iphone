@@ -193,15 +193,7 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 .toast.show{transform:translate(-50%,0);opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (min-width:620px){main,.head{max-width:620px;margin:0 auto}.tabs{max-width:420px;margin:0 auto}}
-@media (min-width:768px){
-  body{padding-bottom:calc(96px + env(safe-area-inset-bottom) + 20px)}
-  .head{padding:calc(16px + env(safe-area-inset-top)) 24px 16px}
-  main,.head{max-width:900px;margin:0 auto;padding-left:24px;padding-right:24px}
-  .tabs{max-width:100%;margin:0 auto;position:fixed;bottom:0;left:0;right:0;border-top:1px solid var(--line)}
-  .sheet{max-width:600px;left:50%;transform:translateX(-50%);border-radius:24px 24px 0 0;width:100%}
-  .week{grid-template-columns:repeat(9,1fr);gap:4px}
-  .card{border-radius:16px}
-}
+@media (min-width:1024px){main,.head{max-width:900px}.sheet{max-width:600px;left:50%;transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -269,8 +261,14 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <button class="big sec" id="addP">＋ Aggiungi persona</button>
   <h4>Dati con il PC</h4>
   <div class="card">
-    <button class="opt" id="imp"><span class="ic cc-blu">↓</span><span>Importa dati<small>File di Personale dal PC o un backup</small></span></button>
-    <button class="opt" id="exp"><span class="ic cc-blu">↑</span><span>Esporta per il PC<small>Da aprire in Personale › Impostazioni › importa</small></span></button>
+    <button class="opt" id="imp"><span class="ic cc-blu">↓</span><span>Importa da JSON<small>File di Personale dal PC o backup</small></span></button>
+    <button class="opt" id="exp"><span class="ic cc-blu">↑</span><span>Esporta JSON<small>Backup completo di tutti i dati</small></span></button>
+  </div>
+
+  <h4>Modifica su Excel</h4>
+  <div class="card">
+    <button class="opt" id="expCSV"><span class="ic cc-blu">📊</span><span>Esporta CSV<small>Vedi e modifica persone e presenze in Excel</small></span></button>
+    <button class="opt" id="impCSV"><span class="ic cc-blu">📥</span><span>Importa CSV<small>Carica il file modificato da Excel</small></span></button>
   </div>
 
   <h4>Condividi squadra</h4>
@@ -909,6 +907,40 @@ async function share(file,title){
 $("exp").onclick=()=>{PERS.ts=Date.now();
   share(new File([JSON.stringify({app:"BAP Personale iPhone",ts:PERS.ts,keys:{"bapProve:pers":PERS},box:APP.box})],`Personale_${ita(today()).split("/").join("-")}.json`,{type:"application/json"}),"Dati Personale")};
 $("wipe").onclick=()=>{if(confirm("Cancellare tutte le persone, le presenze e i box di questo iPhone? Non si può annullare.")){PERS={p:[],c:PERS_DEF_C.map(x=>({...x}))};APP.box={};persSave();hide()}};
+
+$("expCSV").onclick=()=>{
+  const rows=[["Nome","Turno","Team"]];
+  for(const p of PERS.p){if(!p.arch)rows.push([p.n,p.sq,p.team||""])}
+  const csv=rows.map(r=>r.map(c=>`"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=`squadra_${APP.sq}.csv`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),100);
+  toast("CSV esportato");
+};
+
+$("impCSV").onclick=()=>{
+  const inp=document.createElement("input");inp.type="file";inp.accept=".csv";
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const lines=ev.target.result.split("\n");
+        const rows=lines.map(l=>l.match(/"([^"]*)"|([^,]*)/g).map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"')));
+        for(let i=1;i<rows.length;i++){
+          const [n,sq,team]=rows[i];if(!n)continue;
+          let p=PERS.p.find(x=>x.n===n);
+          if(!p){p={id:"m"+Date.now().toString(36),d:{},esenDa:[],esenTo:"",esenToF:{},tech:[],oreRol:{},straord:{}};PERS.p.push(p)}
+          p.n=n;p.sq=sq||APP.sq;p.team=team||"";
+        }
+        persSave();renderSet();toast("CSV importato");
+      }catch(e){toast("Errore import CSV")}
+    };
+    reader.readAsText(f);
+  };
+  inp.click();
+};
 
 $("share").onclick=async()=>{
   const data=JSON.stringify({PERS,APP});
