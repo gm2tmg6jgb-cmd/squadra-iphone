@@ -289,16 +289,20 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
 
   <h4>Versione & Changelog</h4>
   <div class="card" style="padding:14px">
-    <div style="font-weight:600;margin-bottom:12px">v1.2.0</div>
+    <div style="font-weight:600;margin-bottom:12px">v1.2.1</div>
     <div style="font-size:13px;color:var(--ink2);line-height:1.6">
+      ✅ Code review: risolti 9 problemi di sicurezza/robustezza<br>
       🔒 CSV parsing robusto con RFC 4180 compliance<br>
-      🔒 Service worker error handling con recovery<br>
-      🔒 localStorage corruption recovery con automatic backup<br>
-      🔒 XLSX library timeout recovery<br>
-      ♿ Accessibility: date picker aria-labels<br>
-      🐛 Data validation al salvataggio<br>
-      🚀 Migliorato CSV/XLSX import error messages<br>
-      📱 Accesso data memorizzato tra sessioni
+      🔒 Service worker error handling con recovery automatico<br>
+      🔒 localStorage corruption recovery con backup system<br>
+      🔒 XLSX library timeout recovery con retry<br>
+      📊 Excel import/export fixing: XLSX.read() con {type:'array'}<br>
+      ♿ Accessibility: date picker aria-labels per screenreader<br>
+      🐛 Data validation al salvataggio con size check<br>
+      🎨 Modal z-index fixed (non appare più dietro nav)<br>
+      📌 Compensativo alert: messaggio aggiornato (entro domani)<br>
+      📱 Service worker cache strategy migliorata<br>
+      🚀 Migliorato error handling in tutti i path critici
     </div>
   </div>
 
