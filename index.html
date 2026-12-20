@@ -35,7 +35,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hrow{display:flex;align-items:center;gap:8px}
 .badge{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;color:var(--pri);background:var(--card);border:1.5px solid var(--pri2);border-radius:12px;padding:8px 14px;box-shadow:0 2px 8px rgba(31,95,209,.12)}
 .badge.red{color:var(--hol);background:var(--card);border-color:var(--ko2);box-shadow:0 2px 8px rgba(194,38,28,.12)}
-.godate{margin-left:auto;width:40px;height:40px;padding:0;border:1.5px solid var(--pri2);border-radius:12px;background:var(--card);color:var(--pri);cursor:pointer;box-shadow:0 2px 8px rgba(31,95,209,.12);font-size:24px;font-weight:bold;display:flex;align-items:center;justify-content:center;opacity:1}
+.godate{margin-left:auto;width:40px;height:40px;padding:0;border:1.5px solid var(--pri2);border-radius:12px;background:var(--card);color:var(--pri);cursor:pointer;box-shadow:0 2px 8px rgba(31,95,209,.12);opacity:1}
+.godate::-webkit-calendar-picker-indicator{display:none}
 .icon{width:40px;height:40px;border-radius:12px;background:var(--card);border:1.5px solid var(--pri2);box-shadow:0 2px 8px rgba(31,95,209,.12);display:grid;place-items:center;color:var(--pri);cursor:pointer}
 .icon svg{width:20px;height:20px}
 .title{display:flex;align-items:baseline;gap:10px;margin:10px 2px 12px}
@@ -199,7 +200,10 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <div class="hrow">
     <span class="badge" id="bTurno">Turno D</span>
     <span class="badge" id="bFascia"></span>
-    <label class="godate" id="goDateLabel" aria-label="Vai a data">📅<input type="date" id="goDate" style="display:none"></label>
+    <label class="godate" style="position:relative;display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <input type="date" id="goDate" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+    </label>
     <button class="icon" id="openSet" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="title"><h1 id="tDay"></h1><span id="tDate"></span><button class="back hidden" id="goToday">Oggi</button></div>
@@ -265,6 +269,13 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
   <h4>Chiusure aziendali</h4>
   <div class="card" id="chiusure"></div>
   <button class="big sec" id="addChiusura">📅 Aggiungi giorno di chiusura</button>
+
+  <h4>Causali di assenza</h4>
+  <div class="card" id="causali"></div>
+
+  <h4>Esoneri turni</h4>
+  <div class="card" id="esoneri"></div>
+
   <button class="big red" id="wipe" style="margin-top:26px">Cancella tutti i dati</button>
   <p class="note" style="text-align:center">I dati restano solo su questo iPhone.</p>
 </div>
@@ -280,7 +291,19 @@ input[type=text],select{width:100%;font-size:16px;font-family:inherit;padding:13
     <label class="tog card">Temp (somministrato)<input type="checkbox" id="pTemp"></label>
   </div>
   <button class="big pri" id="pSave">Salva</button>
+  <button class="big sec hidden" id="pEsen">Gestisci esoneri turni</button>
   <button class="big red hidden" id="pArch">Archivia (cessata attività)</button>
+</div>
+
+<!-- esoneri turni -->
+<div class="sheet hidden" id="shEsen" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+  <div class="grab"></div>
+  <h2 id="eTitle">Esoneri turni</h2><p class="sub" id="eSub"></p>
+  <h4>Turni esonerati</h4>
+  <div class="card" id="esenList"></div>
+  <h4>Turno di destinazione</h4>
+  <select id="esenTo" class="full" style="width:100%;margin:0"><option value="">Nessuno</option><option value="A">Turno A</option><option value="B">Turno B</option><option value="C">Turno C</option><option value="D">Turno D</option></select>
+  <button class="big pri" id="esenSave" style="margin-top:16px">Salva</button>
 </div>
 
 <input type="file" id="file" accept="application/json,.json,text/plain" class="hidden">
@@ -449,8 +472,10 @@ function personRow(p,k,extra){
 function renderPres(){
   const k=day, fn=persFestName(k), S=squadra(k), inT=S.mine.concat(S.ospiti), np=inT.filter(p=>isPres(p,k)).length;
   const pct=inT.length?Math.round(np/inT.length*100):0;
-  let h=`<div class="card sum"><div class="ring" style="--p:${pct}"><b>${np}</b></div><div class="tx"><b>${np} ${np===1?"presente":"presenti"} su ${inT.length}</b>
-    <span>${fn?"Giorno festivo: segna chi fa straordinario":inT.length-np?`${inT.length-np} ${inT.length-np===1?"assente":"assenti"} oggi`:"Tutti presenti"}</span></div></div>`;
+  const isChiusura=APP.chiu&&APP.chiu[day];
+  let h=`<div class="card sum" style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:16px;flex:1"><div class="ring" style="--p:${pct}"><b>👥</b></div><div class="tx"><b>${np} ${np===1?"presente":"presenti"} su ${inT.length}</b>
+    <span>${isChiusura?"🔒 Chiusura aziendale":fn?"Giorno festivo: segna chi fa straordinario":inT.length-np?`${inT.length-np} ${inT.length-np===1?"assente":"assenti"} oggi`:"Tutti presenti"}</span></div></div>
+    <button id="toggleChiu" style="padding:8px 12px;border-radius:10px;background:${isChiusura?"var(--ko2)":"var(--pri2)"};color:${isChiusura?"var(--ko)":"var(--pri)"};border:none;cursor:pointer;font-weight:600;font-size:16px;flex:none">🏭</button></div>`;
 
   h+=`<div class="pres-tabs"><button data-pf="all" class="pf-btn${PRES_FILTER==="all"?" on":""}">Tutti</button><button data-pf="pres" class="pf-btn${PRES_FILTER==="pres"?" on":""}">Presenti (${np})</button><button data-pf="ass" class="pf-btn${PRES_FILTER==="ass"?" on":""}">Assenti (${inT.length-np})</button></div>`;
 
@@ -573,6 +598,37 @@ function renderAnalisi(){
       ${motiviTxt?`<small style="color:var(--ink2)">${esc(motiviTxt)}</small>`:""}</div>`;
   }
 
+  h+=`<div class="sec" style="margin-top:16px">Motivi di assenza</div><div class="card">`;
+  for(const [m,c] of Object.entries(causali).sort((a,b)=>b[1]-a[1])){
+    const name=persCau(m)?.name||m;
+    h+=`<div style="padding:8px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between"><span>${esc(name)}</span><b>${c}</b></div>`;
+  }
+  h+=`</div>`;
+
+  h+=`<div class="sec">Lunedì turno 00-06</div>`;
+  const lunediAss=ops.filter(p=>{const d=p.d||{};for(const [k,v] of Object.entries(d)){if(kDate(k).getDay()===1&&v!=="P"&&v!=="ROL")return true}return false});
+  if(lunediAss.length){
+    for(const p of lunediAss){
+      const d=p.d||{}, days=[];
+      for(const [k,v] of Object.entries(d)){if(kDate(k).getDay()===1&&v!=="P"&&v!=="ROL")days.push(ita(k))}
+      h+=`<div class="card anal" style="padding:10px 14px"><span class="av ${tcls(p.team)}">${esc(ini(p.n))}</span> <b>${esc(p.n)}</b> (${days.join(", ")})</div>`;
+    }
+  } else {
+    h+=`<div class="card anal" style="padding:10px 14px;color:var(--ink2)">Nessuna assenza</div>`;
+  }
+
+  h+=`<div class="sec">Sabato turno 18-24</div>`;
+  const sabatoAss=ops.filter(p=>{const d=p.d||{};for(const [k,v] of Object.entries(d)){if(kDate(k).getDay()===6&&v!=="P"&&v!=="ROL")return true}return false});
+  if(sabatoAss.length){
+    for(const p of sabatoAss){
+      const d=p.d||{}, days=[];
+      for(const [k,v] of Object.entries(d)){if(kDate(k).getDay()===6&&v!=="P"&&v!=="ROL")days.push(ita(k))}
+      h+=`<div class="card anal" style="padding:10px 14px"><span class="av ${tcls(p.team)}">${esc(ini(p.n))}</span> <b>${esc(p.n)}</b> (${days.join(", ")})</div>`;
+    }
+  } else {
+    h+=`<div class="card anal" style="padding:10px 14px;color:var(--ink2)">Nessuna assenza</div>`;
+  }
+
   return h;
 }
 
@@ -606,8 +662,8 @@ $("week").onclick=e=>{const d=e.target.closest("[data-day]"),w=e.target.closest(
   if(d){day=d.dataset.day;render()} if(w){day=addD(day,+w.dataset.wk);render()}};
 $("goToday").onclick=()=>{day=today();render()};
 $("goDate").onchange=e=>{if(e.target.value){day=e.target.value;render();e.target.value=""}};
-$("goDateLabel").onclick=e=>{e.preventDefault();const inp=$("goDate");inp.focus();if(inp.showPicker)inp.showPicker();else inp.click()};
 $("main").addEventListener("click",e=>{
+  if(e.target.id==="toggleChiu"){const isC=APP.chiu&&APP.chiu[day];const msg=isC?`Annullare chiusura aziendale per ${ita(day)}?`:`Segnare chiusura aziendale per ${ita(day)}?`;if(!confirm(msg))return;if(isC){delete APP.chiu[day];const inT=squadra(day).mine.concat(squadra(day).ospiti);for(const p of inT)persSet(p,day,"P")}else{APP.chiu=APP.chiu||{};APP.chiu[day]=1;const inT=squadra(day).mine.concat(squadra(day).ospiti);for(const p of inT)persSet(p,day,"C")}persSave();render();return}
   const pf=e.target.closest(".pf-btn"); if(pf){PRES_FILTER=pf.dataset.pf;render();return}
   const g=e.target.closest("[data-go]"); if(g){g.dataset.go==="imp"?$("file").click():openPers(null);return}
   const v2=e.target.closest("[data-v2]"); if(v2){go(v2.dataset.v2);return}
@@ -700,6 +756,21 @@ function renderSet(){
   }
   $("chiusure").innerHTML=ch;
 
+  let ca="";
+  for(const c of ["F","M","A","R","C"]){
+    const cau=persCau(c);
+    if(cau) ca+=`<div class="opt"><span class="ic cc-${cau.col||"grigio"}">${esc(c)}</span><span>${esc(cau.name)}</span></div>`;
+  }
+  $("causali").innerHTML=ca||`<div class="opt"><small>Nessuna causale</small></div>`;
+
+  let es="";
+  for(const p of ops){
+    const esen=persEsenDa(p);
+    if(esen.length) es+=`<div class="opt"><span class="av ${tcls(p.team)}">${esc(ini(p.n))}</span><span>${esc(p.n)}</span><small>${esen.map(esc).join(", ")}</small></div>`;
+  }
+  if(!es) es=`<div class="opt"><small>Nessun esonero</small></div>`;
+  $("esoneri").innerHTML=es;
+
   const r=shRef(), rd=parseD(r.d); $("rD").value=rd?persKey(rd):""; $("rDl").textContent=r.d; $("rT").value=r.t;
 }
 $("openSet").onclick=()=>{renderSet();show($("shSet"))};
@@ -717,7 +788,7 @@ let edit=null;
 function openPers(p){
   edit=p; $("pTitle").textContent=p?"Modifica persona":"Nuova persona";
   $("pN").value=p?p.n:""; $("pSq").value=p?p.sq||APP.sq:APP.sq; $("pTeam").value=p?p.team||"":""; $("pTemp").checked=!!(p&&p.temp);
-  $("pArch").classList.toggle("hidden",!p); show($("shPers"));
+  $("pArch").classList.toggle("hidden",!p); $("pEsen").classList.toggle("hidden",!p); show($("shPers"));
 }
 $("pSave").onclick=()=>{
   const n=$("pN").value.trim().split(" ").filter(Boolean).join(" "); if(!n){toast("Scrivi cognome e nome");return}
@@ -726,8 +797,31 @@ $("pSave").onclick=()=>{
   p.n=n; p.sq=$("pSq").value; p.team=$("pTeam").value; p.temp=$("pTemp").checked;
   const isNew=!edit; if(isNew)PERS.p.push(p); persSave(); renderSet(); show($("shSet")); toast(isNew?"Persona aggiunta":"Modifiche salvate");
 };
+$("pEsen").onclick=()=>{if(!edit)return;openEsen(edit);};
+
 $("pArch").onclick=()=>{if(!edit||!confirm(`Archiviare ${edit.n}? Non comparirà più nelle presenze.`))return;
   edit.arch=today();persSave();renderSet();show($("shSet"));toast("Persona archiviata")};
+
+function openEsen(p){
+  edit=p; $("eTitle").textContent=`Esoneri turni`; $("eSub").textContent=p.n;
+  const esen=persEsenDa(p);
+  let h="";
+  for(const f of ["00-06","06-12","12-18","18-24"]){
+    const checked=esen.includes(f);
+    h+=`<label class="tog card" style="padding:12px 14px"><input type="checkbox" value="${f}" ${checked?"checked":""} class="esenChk"> ${f}</label>`;
+  }
+  $("esenList").innerHTML=h;
+  $("esenTo").value=persEsenTo(p,"");
+  show($("shEsen"));
+}
+
+$("esenSave").onclick=()=>{
+  if(!edit)return;
+  const checked=Array.from($("esenList").querySelectorAll(".esenChk:checked")).map(c=>c.value);
+  edit.esenDa=checked;
+  edit.esenTo=$("esenTo").value;
+  persSave();renderSet();show($("shSet"));toast("Esoneri salvati");
+};
 
 /* ----- dati con il PC ----- */
 $("imp").onclick=()=>$("file").click();
